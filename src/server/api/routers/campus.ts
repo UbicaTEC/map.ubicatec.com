@@ -256,7 +256,7 @@ export const campusRouter = createTRPCRouter({
           : 0,
         organizer: e.organization.name,
         place: e.place,
-        tags: [e.category],
+        tags: [e.categoryId],
         buildingSlug: e.buildingId,
         buildingId: e.buildingId,
       })),

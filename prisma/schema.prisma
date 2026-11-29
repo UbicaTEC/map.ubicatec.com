@@ -89,7 +89,8 @@ model Event {
   /// Free text for the room or extra detail ("Aula 3, piso 2").
   place          String?
   /// One of the values in src/lib/categories.ts, validated with zod.
-  category       String
+  categoryId       String
+  category       EventCategory @relation(fields: [categoryId], references: [id])
   featured       Boolean      @default(false)
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])
@@ -105,6 +106,14 @@ model Event {
   @@index([startsAt])
   @@index([organizationId])
   @@index([featured, startsAt])
+  @@index([categoryId])
+}
+
+/// Lookup table so the database enforces the allowed categories.
+model EventCategory {
+  id     String  @id
+  label  String
+  events Event[]
 }
 
 /// A student group that publishes events.
