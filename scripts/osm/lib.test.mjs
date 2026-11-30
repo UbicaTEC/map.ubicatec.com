@@ -1,197 +1,332 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, expect, test } from "vitest";
 import {
+  ENTRANCE_SNAP_METERS,
+  GATE_BARRIER_REGEX,
   buildDatasets,
-  centroid,
   distanceToPolygon,
   elementToGeometry,
   extractCode,
+  labelPoint,
+  parseLevels,
+  pointInRing,
   stitchRings,
+  toLineJson,
 } from "./lib.mjs";
 
-test("extractCode: ref, short_name y código entre paréntesis", () => {
-  assert.equal(extractCode({ ref: "A1", name: "Aulas I" }), "A1");
-  assert.equal(extractCode({ short_name: "CIAP" }), "CIAP");
-  assert.equal(
-    extractCode({
-      name: "Centro de Tecnología Avanzada para la Producción (CETEC)",
-    }),
-    "CETEC",
-  );
-  assert.equal(extractCode({ name: "Auditorio Luis Elizondo (ALE)" }), "ALE");
-  assert.equal(
-    extractCode({ name: "Oficinas Administrativas (Campus Norte)" }),
-    null,
-  );
-  assert.equal(extractCode({ name: "BiblioTEC" }), null);
-  assert.equal(extractCode({}), null);
+// ---- fixtures -------------------------------------------------------------------------
+
+/** Closed Overpass `geometry` ([{lat, lon}]) for an axis-aligned rectangle. */
+const rect = (lon, lat, w = 1, h = w) => [
+  { lat, lon },
+  { lat, lon: lon + w },
+  { lat: lat + h, lon: lon + w },
+  { lat: lat + h, lon },
+  { lat, lon },
+];
+const way = (id, geometry, tags = {}, nodes = []) => ({
+  type: "way",
+  id,
+  nodes,
+  tags: { building: "yes", ...tags },
+  geometry,
+});
+const relation = (id, members, tags = {}) => ({
+  type: "relation",
+  id,
+  tags: { building: "yes", ...tags },
+  members: members.map(([role, geometry]) => ({ type: "way", role, geometry })),
+});
+const node = (id, lon, lat, tags) => ({ type: "node", id, lon, lat, tags });
+
+// ~11 m square on Campus Monterrey, and the metres per 0.0001° of longitude there.
+const CAMPUS = [-100.29, 25.65];
+const M_PER_LON = 111_320 * Math.cos((CAMPUS[1] * Math.PI) / 180) * 1e-4; // ≈10.04 m
+const campusSquare = () => rect(CAMPUS[0], CAMPUS[1], 0.0001);
+
+// ---- tags ----------------------------------------------------------------------------
+
+describe("extractCode", () => {
+  test.each([
+    [{ ref: "A1", name: "Aulas I" }, "A1"],
+    [{ "building:ref": "B2" }, "B2"],
+    [{ short_name: "CIAP" }, "CIAP"],
+    [
+      { name: "Centro de Tecnología Avanzada para la Producción (CETEC)" },
+      "CETEC",
+    ],
+    [{ name: "Auditorio Luis Elizondo (ALE)" }, "ALE"],
+    [{ name: "Oficinas Administrativas (Campus Norte)" }, null],
+    [{ name: "BiblioTEC" }, null],
+    [{}, null],
+  ])("%o → %s", (tags, code) => expect(extractCode(tags)).toBe(code));
 });
 
-test("stitchRings une segmentos desordenados e invertidos en un anillo cerrado", () => {
-  const rings = stitchRings([
-    [
-      [1, 0],
-      [1, 1],
-    ],
-    [
-      [0, 0],
-      [1, 0],
-    ],
-    [
-      [0, 0],
-      [0, 1],
-      [1, 1],
-    ], // invertido respecto al recorrido
-  ]);
-  assert.equal(rings.length, 1);
-  assert.deepEqual(rings[0][0], rings[0].at(-1));
-  assert.equal(rings[0].length, 5);
+describe("parseLevels (free-text building:levels)", () => {
+  test.each([
+    ["3", 3],
+    ["3;4", 3],
+    ["2-3", 2],
+    ["dos", null],
+    ["0", null],
+    [undefined, null],
+  ])("%s → %s", (raw, levels) => expect(parseLevels(raw)).toBe(levels));
 });
 
-test("stitchRings descarta anillos que no cierran", () => {
-  assert.deepEqual(
-    stitchRings([
+test("GATE_BARRIER_REGEX is built from the single GATE_BARRIERS set", () => {
+  const re = new RegExp(GATE_BARRIER_REGEX);
+  expect(
+    ["gate", "lift_gate", "entrance", "turnstile"].every((v) => re.test(v)),
+  ).toBe(true);
+  expect(re.test("fence")).toBe(false);
+  expect(re.test("gate_house")).toBe(false);
+});
+
+// ---- geometry ------------------------------------------------------------------------
+
+describe("stitchRings", () => {
+  test("joins unordered and reversed segments into one closed ring", () => {
+    const rings = stitchRings([
       [
-        [0, 0],
         [1, 0],
         [1, 1],
       ],
-    ]),
-    [],
-  );
-});
-
-const square = (x, y) => [
-  { lat: y, lon: x },
-  { lat: y, lon: x + 1 },
-  { lat: y + 1, lon: x + 1 },
-  { lat: y + 1, lon: x },
-  { lat: y, lon: x },
-];
-
-test("elementToGeometry: way → Polygon, relation con 2 outers → MultiPolygon", () => {
-  const way = elementToGeometry({ type: "way", geometry: square(0, 0) });
-  assert.equal(way.type, "Polygon");
-  assert.equal(way.coordinates[0].length, 5);
-
-  const rel = elementToGeometry({
-    type: "relation",
-    members: [
-      { type: "way", role: "outer", geometry: square(0, 0) },
-      { type: "way", role: "outer", geometry: square(5, 5) },
-    ],
+      [
+        [0, 0],
+        [1, 0],
+      ],
+      [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+      ], // reversed relative to the walk
+    ]);
+    expect(rings).toHaveLength(1);
+    expect(rings[0][0]).toEqual(rings[0].at(-1));
+    expect(rings[0]).toHaveLength(5);
   });
-  assert.equal(rel.type, "MultiPolygon");
-  assert.equal(rel.coordinates.length, 2);
 
-  assert.equal(
-    elementToGeometry({ type: "way", geometry: square(0, 0).slice(0, 2) }),
-    null,
-  );
+  test("drops segments that never close", () => {
+    expect(
+      stitchRings([
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ],
+      ]),
+    ).toEqual([]);
+  });
 });
 
-test("centroid promedia los vértices sin repetir el de cierre", () => {
-  assert.deepEqual(
-    centroid(elementToGeometry({ type: "way", geometry: square(0, 0) })),
-    [0.5, 0.5],
-  );
+describe("elementToGeometry", () => {
+  test("closed way → Polygon", () => {
+    const g = elementToGeometry(way(1, rect(0, 0)));
+    expect(g.type).toBe("Polygon");
+    expect(g.coordinates[0]).toHaveLength(5);
+  });
+
+  test("open way tagged building=* is rejected", () => {
+    expect(elementToGeometry(way(1, rect(0, 0).slice(0, 4)))).toBeNull();
+    expect(elementToGeometry(way(1, rect(0, 0).slice(0, 2)))).toBeNull();
+  });
+
+  test("relation with one outer keeps its inner rings as holes", () => {
+    const g = elementToGeometry(
+      relation(1, [
+        ["outer", rect(0, 0, 10)],
+        ["inner", rect(2, 2, 2)],
+      ]),
+    );
+    expect(g.type).toBe("Polygon");
+    expect(g.coordinates).toHaveLength(2);
+  });
+
+  test("relation with 2 outers assigns each hole to the outer that contains it", () => {
+    const g = elementToGeometry(
+      relation(1, [
+        ["outer", rect(0, 0, 10)],
+        ["outer", rect(20, 0, 10)],
+        ["inner", rect(22, 2, 2)], // inside the second outer
+      ]),
+    );
+    expect(g.type).toBe("MultiPolygon");
+    expect(g.coordinates.map((poly) => poly.length)).toEqual([1, 2]);
+  });
 });
 
-test("buildDatasets liga entradas a su edificio (way por nodo, relation por coordenada)", () => {
-  const { buildings, entrances } = buildDatasets([
-    {
-      type: "way",
-      id: 10,
-      nodes: [1, 2, 3, 4, 1],
-      tags: { building: "university", name: "Aulas I" },
-      geometry: square(0, 0),
-    },
-    {
-      type: "relation",
-      id: 20,
-      tags: { building: "yes", name: "Aulas IV" },
-      members: [{ type: "way", role: "outer", geometry: square(5, 5) }],
-    },
-    {
-      type: "way",
-      id: 30,
-      nodes: [],
-      tags: { building: "yes" },
-      geometry: square(9, 9),
-    },
-    { type: "node", id: 2, lat: 0, lon: 1, tags: { entrance: "main" } },
-    { type: "node", id: 99, lat: 5, lon: 6, tags: { entrance: "yes" } },
-    { type: "node", id: 100, lat: 50, lon: 50, tags: { entrance: "yes" } },
-    { type: "node", id: 101, lat: 9.5, lon: 9.5, tags: { barrier: "gate" } },
-    { type: "node", id: 102, lat: 9.5, lon: 9.5, tags: { barrier: "fence" } },
-  ]);
-  assert.equal(buildings.length, 3);
-  assert.deepEqual(
-    buildings.map((b) => b.name),
-    ["Aulas I", "Aulas IV", null], // ordenados por nombre, sin nombre al final
-  );
-  assert.deepEqual(
-    entrances.map((e) => [e.id, e.kind, e.buildingId]),
-    [
+describe("labelPoint", () => {
+  test("rectangle → its centre", () => {
+    expect(labelPoint(elementToGeometry(way(1, rect(0, 0, 2))))).toEqual([
+      1, 1,
+    ]);
+  });
+
+  test("U shape: the centroid falls in the notch, the label still lands inside", () => {
+    // 0..3 wide, 0..3 tall, notch x∈[1,2], y∈[1,3] cut from the top.
+    const u = [
+      [0, 0],
+      [3, 0],
+      [3, 3],
+      [2, 3],
+      [2, 1],
+      [1, 1],
+      [1, 3],
+      [0, 3],
+      [0, 0],
+    ];
+    const g = { type: "Polygon", coordinates: [u] };
+    const p = labelPoint(g);
+    expect(pointInRing(p, u)).toBe(true);
+    expect(p[0] > 1 && p[0] < 2).toBe(false); // not in the notch
+  });
+
+  test("courtyard: the label avoids the hole", () => {
+    const g = elementToGeometry(
+      relation(1, [
+        ["outer", rect(0, 0, 9)],
+        ["inner", rect(3, 3, 3)], // hole around the centroid
+      ]),
+    );
+    const p = labelPoint(g);
+    expect(pointInRing(p, g.coordinates[0])).toBe(true);
+    expect(pointInRing(p, g.coordinates[1])).toBe(false);
+  });
+
+  test("MultiPolygon: uses the largest part", () => {
+    const g = elementToGeometry(
+      relation(1, [
+        ["outer", rect(0, 0, 1)],
+        ["outer", rect(10, 10, 4)],
+      ]),
+    );
+    expect(labelPoint(g)).toEqual([12, 12]);
+  });
+});
+
+describe("distanceToPolygon", () => {
+  const g = elementToGeometry(way(1, campusSquare()));
+
+  test("0 inside", () => {
+    expect(
+      distanceToPolygon([CAMPUS[0] + 0.00005, CAMPUS[1] + 0.00005], g),
+    ).toBe(0);
+  });
+
+  test("real metres outside", () => {
+    const d = distanceToPolygon([CAMPUS[0] + 0.0003, CAMPUS[1] + 0.00005], g); // 0.0002° east
+    expect(d).toBeCloseTo(2 * M_PER_LON, 0);
+  });
+
+  test("a point in a courtyard is outside, at its distance to the hole's edge", () => {
+    const court = elementToGeometry(
+      relation(1, [
+        ["outer", rect(CAMPUS[0], CAMPUS[1], 0.0009)],
+        ["inner", rect(CAMPUS[0] + 0.0003, CAMPUS[1] + 0.0003, 0.0003)],
+      ]),
+    );
+    const d = distanceToPolygon(
+      [CAMPUS[0] + 0.00045, CAMPUS[1] + 0.00045],
+      court,
+    );
+    expect(d).toBeGreaterThan(0);
+    expect(d).toBeLessThan(20);
+  });
+});
+
+// ---- datasets ------------------------------------------------------------------------
+
+describe("buildDatasets", () => {
+  test("links doors by way node, relation coordinate and 25 m snap; gates never link", () => {
+    const { buildings, entrances } = buildDatasets([
+      way(10, rect(0, 0), { name: "Aulas I" }, [1, 2, 3, 4, 1]),
+      relation(20, [["outer", rect(5, 5)]], { name: "Aulas IV" }),
+      way(30, rect(9, 9), {}, [50, 51, 52, 53, 50]),
+      node(2, 1, 0, { entrance: "main" }), // vertex of way/10
+      node(99, 6, 5, { entrance: "yes" }), // vertex of relation/20
+      node(100, 50, 50, { entrance: "yes" }), // nowhere near anything
+      node(50, 9, 9, { barrier: "gate" }), // gate that IS a vertex of way/30
+      node(101, 9.5, 9.5, { barrier: "gate" }), // gate inside way/30
+      node(102, 9.5, 9.5, { barrier: "fence" }), // not an access point
+    ]);
+
+    // Stable order by OSM type then id, not by name.
+    expect(buildings.map((b) => b.id)).toEqual([
+      "relation/20",
+      "way/10",
+      "way/30",
+    ]);
+    expect(Object.keys(buildings[0])).toEqual([
+      "id",
+      "name",
+      "code",
+      "building",
+      "levels",
+      "center",
+      "geometry",
+    ]);
+    expect(entrances.map((e) => [e.id, e.kind, e.buildingId])).toEqual([
       ["node/2", "building", "way/10"],
+      ["node/50", "campus", null],
       ["node/99", "building", "relation/20"],
       ["node/100", "building", null],
-      // las rejas del campus no se ligan a edificios aunque estén dentro de uno
       ["node/101", "campus", null],
-    ],
-  );
+    ]);
+  });
+
+  test(`snaps a loose door only within ${ENTRANCE_SNAP_METERS} m`, () => {
+    const b = way(1, campusSquare());
+    const east = (m) =>
+      node(
+        m,
+        CAMPUS[0] + 0.0001 + (m / M_PER_LON) * 1e-4,
+        CAMPUS[1] + 0.00005,
+        {
+          entrance: "yes",
+        },
+      );
+    const { entrances } = buildDatasets([
+      b,
+      east(5),
+      east(24),
+      east(26),
+      east(40),
+    ]);
+    expect(entrances.map((e) => e.buildingId)).toEqual([
+      "way/1",
+      "way/1",
+      null,
+      null,
+    ]);
+  });
+
+  test("skips buildings without a valid polygon and parses free-text levels", () => {
+    const { buildings } = buildDatasets([
+      way(1, rect(0, 0).slice(0, 4)), // open way
+      way(2, rect(0, 0), { "building:levels": "3;4" }),
+      way(3, rect(2, 2), { "building:levels": "dos" }),
+    ]);
+    expect(buildings.map((b) => [b.id, b.levels])).toEqual([
+      ["way/2", 3],
+      ["way/3", null],
+    ]);
+  });
 });
 
-test("distanceToPolygon: 0 dentro, metros reales afuera", () => {
-  // cuadrado de ~11 m en Campus Monterrey
-  const g = {
-    type: "Polygon",
-    coordinates: [
-      [
-        [-100.29, 25.65],
-        [-100.2899, 25.65],
-        [-100.2899, 25.6501],
-        [-100.29, 25.6501],
-        [-100.29, 25.65],
-      ],
-    ],
-  };
-  assert.equal(distanceToPolygon([-100.28995, 25.65005], g), 0);
-  const d = distanceToPolygon([-100.2897, 25.65005], g); // 0.0002° al este del borde
-  assert.ok(d > 19 && d < 21, `esperaba ~20 m, salió ${d}`);
-});
-
-test("buildDatasets liga una puerta suelta al edificio más cercano dentro de 25 m", () => {
-  const near = {
-    type: "node",
-    id: 7,
-    lat: 25.65005,
-    lon: -100.28985,
-    tags: { entrance: "main" },
-  }; // ~5 m
-  const far = {
-    type: "node",
-    id: 8,
-    lat: 25.65005,
-    lon: -100.2895,
-    tags: { entrance: "yes" },
-  }; // ~40 m
-  const b = {
-    type: "way",
-    id: 1,
-    nodes: [],
-    tags: { building: "yes" },
-    geometry: [
-      { lat: 25.65, lon: -100.29 },
-      { lat: 25.65, lon: -100.2899 },
-      { lat: 25.6501, lon: -100.2899 },
-      { lat: 25.6501, lon: -100.29 },
-      { lat: 25.65, lon: -100.29 },
-    ],
-  };
-  const { entrances } = buildDatasets([b, near, far]);
-  assert.deepEqual(
-    entrances.map((e) => e.buildingId),
-    ["way/1", null],
-  );
+test("toLineJson writes valid JSON with one item per line", () => {
+  const out = toLineJson({ source: "osm" }, "items", [{ a: 1 }, { a: [1, 2] }]);
+  expect(JSON.parse(out)).toEqual({
+    source: "osm",
+    count: 2,
+    items: [{ a: 1 }, { a: [1, 2] }],
+  });
+  expect(out.trimEnd().split("\n")).toEqual([
+    '{"source":"osm","count":2,"items":[',
+    '{"a":1},',
+    '{"a":[1,2]}',
+    "]}",
+  ]);
+  expect(JSON.parse(toLineJson({}, "items", []))).toEqual({
+    count: 0,
+    items: [],
+  });
 });
