@@ -88,8 +88,13 @@ model Event {
   endsAt         DateTime?
   /// Free text for the room or extra detail ("Aula 3, piso 2").
   place          String?
-  /// One of the values in src/lib/categories.ts, validated with zod.
-  categoryId       String
+  /// Link where people sign up, set by each group.
+  registrationUrl String?
+  /// Free text contact (email, phone or name) for the event.
+  contact        String?
+  /// Link to the original Instagram post.
+  instagramUrl   String?
+  categoryId     String
   category       EventCategory @relation(fields: [categoryId], references: [id])
   featured       Boolean      @default(false)
   organizationId String
