@@ -45,6 +45,7 @@ fi
 export DATABASE_URL="$URL"
 
 npx prisma db push
+npm run db:seed:categories
 [ "$FRESH" = 1 ] && npm run db:seed
 
 echo "Postgres ready at $URL"
