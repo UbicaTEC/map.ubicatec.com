@@ -1621,7 +1621,7 @@ export default function CampusMapFlat({
         </g>
       </svg>
       {!navigationMode && (
-        <div className="absolute right-3 top-[160px] z-10 flex flex-col border border-tinta bg-base shadow-[3px_3px_0_var(--tinta)] lg:hidden">
+        <div className="absolute right-3 top-28 z-10 flex flex-col border border-tinta bg-base shadow-[3px_3px_0_var(--tinta)] lg:hidden">
           <button
             type="button"
             onClick={() => zoomBy(1.35)}
@@ -1647,7 +1647,7 @@ export default function CampusMapFlat({
           href="https://www.openstreetmap.org/copyright"
           target="_blank"
           rel="noreferrer"
-          className={`absolute left-3 z-[1] bg-white/85 px-1.5 py-1 font-mono text-[8px] uppercase tracking-[0.04em] text-[#4f4a41] transition-[top] duration-200 lg:bottom-2 lg:left-auto lg:right-2 lg:top-auto ${mobileAttributionBelowCard ? "top-[156px]" : "top-[104px]"}`}
+          className={`absolute left-3 z-[1] bg-white/85 px-1.5 py-1 font-mono text-[8px] uppercase tracking-[0.04em] text-[#4f4a41] transition-[top] duration-200 lg:bottom-2 lg:left-auto lg:right-2 lg:top-auto ${mobileAttributionBelowCard ? "top-[108px]" : "top-14"}`}
         >
           {OSM_ATTRIBUTION}
         </a>

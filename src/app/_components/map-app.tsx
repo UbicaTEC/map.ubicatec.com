@@ -26,7 +26,7 @@ import {
 } from "~/components/shell/panels";
 import { DetailModal } from "~/components/shell/detail";
 import { Input } from "~/components/ui/input";
-import { Mark } from "~/components/ui/mark";
+import { cn } from "~/lib/cn";
 import { EI } from "~/lib/literals";
 import {
   codeOf,
@@ -573,6 +573,7 @@ export default function MapApp() {
     setModalOpen(false);
     setEventPreviewId(null);
     setNavigationTargetId(null);
+    setSheetOpen(false);
     setRouteTargetId(focusedBuilding.id);
     if (!effectiveLocation) start();
   }, [focusedBuilding, effectiveLocation, start]);
@@ -591,6 +592,24 @@ export default function MapApp() {
     setNavigationTargetId(null);
     setRouteTargetId(null);
   }, []);
+
+  useEffect(() => {
+    const openEvents = () => {
+      if (window.location.hash !== "#eventos") return;
+
+      setModalOpen(false);
+      setEventPreviewId(null);
+      openPanel("places", true);
+      setMobileTab("events");
+      setSheetOpen(true);
+      const { pathname, search } = window.location;
+      window.history.replaceState(null, "", pathname + search);
+    };
+
+    openEvents();
+    window.addEventListener("hashchange", openEvents);
+    return () => window.removeEventListener("hashchange", openEvents);
+  }, [openPanel]);
 
   const handleRecentreRoute = useCallback(() => {
     if (activeRoute) setRouteFocusSignal((value) => value + 1);
@@ -687,23 +706,23 @@ export default function MapApp() {
         : data.chill.panel.name;
 
   const showLocationNotice = locationNotice;
+  const routeCardClass = cn(
+    "border-tinta bg-base/90 absolute inset-x-0 bottom-0 z-20 border-t p-4 backdrop-blur-md lg:inset-x-auto lg:bottom-6 lg:left-6 lg:w-[26rem] lg:border lg:shadow-[4px_4px_0_var(--tinta)]",
+    sheetOpen && "max-lg:hidden",
+  );
+  const showMobilePanels =
+    !eventPreviewId && (sheetOpen || (!routeTarget && !navigationTarget));
   const showDirectionsCard = routeTarget && !navigationTarget;
   const showNavigationCard = navigationTarget && !showLocationNotice;
 
   return (
-    <main className="bg-base text-tinta relative flex h-dvh flex-col overflow-hidden lg:flex-row">
+    <main className="bg-base text-tinta relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
       {/* ------------------------------------------------ desktop sidebar */}
-      <aside className="relative z-20 hidden h-dvh shrink-0 lg:flex">
+      <aside className="relative z-20 hidden shrink-0 lg:flex">
         <nav
           aria-label="Navegación del mapa"
           className="bg-background border-foreground flex w-16 shrink-0 flex-col items-center border-r py-3"
         >
-          <div
-            className="mb-2 flex h-14 items-center justify-center"
-            title="UbicaTec"
-          >
-            <Mark withText={false} size="md" />
-          </div>
           <div className="flex w-full flex-col gap-2 px-2">
             <RailButton
               label="Abrir lugares"
@@ -890,22 +909,11 @@ export default function MapApp() {
 
       {/* ---------------------------------------------------------- map */}
       <section className="relative flex-1 overflow-hidden">
-        <header className="border-tinta bg-base absolute inset-x-0 top-0 z-20 flex h-12 items-center gap-3 border-b px-3 lg:hidden">
-          <Mark size="sm" />
-          <span className="uppercase-señal bg-azul-senal px-2 py-1 font-mono text-[9px] tracking-[0.12em] text-base">
-            Mapa
-          </span>
-          <span className="grow" />
-          <span className="font-mono text-[8px] font-bold uppercase tracking-[0.08em] text-tinta/55">
-            Beta · etapa temprana
-          </span>
-        </header>
-
         <p className="border-tinta/25 bg-base/90 pointer-events-none absolute bottom-8 right-2 z-10 hidden border px-2 py-1 font-mono text-[8px] font-bold uppercase tracking-[0.08em] text-tinta/60 lg:block">
           Beta · mapa en etapa temprana
         </p>
 
-        <div className="absolute left-3 right-3 top-14 z-20 flex items-start justify-between gap-2 lg:left-auto lg:right-6 lg:top-6 lg:w-auto lg:justify-end">
+        <div className="absolute left-3 right-3 top-2 z-20 flex items-start justify-between gap-2 lg:left-auto lg:right-6 lg:top-6 lg:w-auto lg:justify-end">
           <button
             type="button"
             onClick={() => setShowEventsOnMap((value) => !value)}
@@ -1084,7 +1092,7 @@ export default function MapApp() {
             role="status"
             aria-live="polite"
             className={
-              "border-tinta bg-base/95 absolute left-3 right-3 top-[104px] z-20 max-w-md border p-3 shadow-[4px_4px_0_var(--tinta)] lg:left-auto lg:right-6 lg:top-20 lg:w-[320px] " +
+              "border-tinta bg-base/95 absolute left-3 right-3 top-14 z-20 max-w-md border p-3 shadow-[4px_4px_0_var(--tinta)] lg:left-auto lg:right-6 lg:top-20 lg:w-[320px] " +
               (showLocationNotice.tone === "error"
                 ? "text-[#c0392b]"
                 : "text-tinta")
@@ -1122,7 +1130,7 @@ export default function MapApp() {
         )}
 
         {adjustMode && (
-          <div className="border-tinta bg-base absolute left-3 top-[104px] z-20 inline-flex h-10 items-center gap-2 border px-3 shadow-[3px_3px_0_var(--tinta)] lg:left-auto lg:right-6 lg:top-20">
+          <div className="border-tinta bg-base absolute left-3 top-14 z-20 inline-flex h-10 items-center gap-2 border px-3 shadow-[3px_3px_0_var(--tinta)] lg:left-auto lg:right-6 lg:top-20">
             <MousePointer2 aria-hidden className="size-4 text-[#e36a2e]" strokeWidth={2.4} />
             <span className="uppercase-señal text-[10px] font-extrabold tracking-[0.06em]">
               Toca tu posición real
@@ -1146,7 +1154,7 @@ export default function MapApp() {
             <button
               type="button"
               onClick={handleDirections}
-              className="uppercase-señal border-tinta bg-base/95 absolute right-3 top-[104px] z-20 inline-flex h-10 items-center gap-2 border px-3 text-[11px] font-extrabold tracking-[0.06em] shadow-[3px_3px_0_var(--tinta)] lg:hidden"
+              className="uppercase-señal border-tinta bg-base/95 absolute right-3 top-14 z-20 inline-flex h-10 items-center gap-2 border px-3 text-[11px] font-extrabold tracking-[0.06em] shadow-[3px_3px_0_var(--tinta)] lg:hidden"
             >
               <Navigation aria-hidden className="size-4" strokeWidth={2.2} />
               Direcciones
@@ -1159,7 +1167,7 @@ export default function MapApp() {
           !routeTarget &&
           !showLocationNotice &&
           !adjustMode && (
-            <article className="border-tinta bg-base/95 sn-anim-slide-up absolute left-3 right-[156px] top-[104px] z-20 flex h-10 min-w-0 items-center gap-2 border px-2 shadow-[3px_3px_0_var(--tinta)] lg:hidden">
+            <article className="border-tinta bg-base/95 sn-anim-slide-up absolute left-3 right-[156px] top-14 z-20 flex h-10 min-w-0 items-center gap-2 border px-2 shadow-[3px_3px_0_var(--tinta)] lg:hidden">
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
@@ -1188,7 +1196,7 @@ export default function MapApp() {
         {showDirectionsCard && (
           <aside
             aria-live="polite"
-            className="border-tinta bg-base/90 absolute inset-x-0 bottom-0 z-20 border-t p-4 backdrop-blur-md lg:inset-x-auto lg:bottom-6 lg:left-6 lg:w-[26rem] lg:border lg:shadow-[4px_4px_0_var(--tinta)]"
+            className={routeCardClass}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -1275,7 +1283,7 @@ export default function MapApp() {
         {showNavigationCard && (
           <aside
             aria-live="polite"
-            className="border-tinta bg-base/90 absolute inset-x-0 bottom-0 z-20 border-t p-4 backdrop-blur-md lg:inset-x-auto lg:bottom-6 lg:left-6 lg:w-[26rem] lg:border lg:shadow-[4px_4px_0_var(--tinta)]"
+            className={routeCardClass}
           >
             <div className="flex items-center gap-3">
               <span className="bg-[#087e6b] grid size-10 shrink-0 place-items-center text-base">
@@ -1491,7 +1499,7 @@ export default function MapApp() {
             );
           })()}
 
-        {!eventPreviewId && !routeTarget && !navigationTarget && (
+        {showMobilePanels && (
           <>
             {sheetOpen && (
               <MobileSheet
