@@ -2,6 +2,7 @@ import "~/styles/globals.css";
 
 import type { Metadata, Viewport } from "next";
 
+import { Header } from "~/components/shell/header";
 import { TRPCReactProvider } from "~/trpc/react";
 
 export const metadata: Metadata = {
@@ -50,7 +51,10 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-background text-foreground flex min-h-full flex-col font-sans">
-        <TRPCReactProvider>{children}</TRPCReactProvider>
+        <TRPCReactProvider>
+          <Header />
+          {children}
+        </TRPCReactProvider>
       </body>
     </html>
   );
