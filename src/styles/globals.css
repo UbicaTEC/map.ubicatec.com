@@ -18,48 +18,62 @@
 
 /* --------------------------------------------------------- design tokens */
 :root {
+  --page: #121418; /* Fondo general de la página */
+  --surface: #1c2330; /* Paneles y bloques sobre el fondo de página */
+  --text: #f3f6fc; /* Texto principal sobre superficies oscuras */
+  --text-muted: #b4c0d2; /* Texto secundario sobre superficies oscuras */
+  --accent: #81b7ff; /* Acciones y estados activos */
+  --link: #a9ceff; /* Enlaces sobre superficies oscuras */
+  --border: #687994; /* Contornos y divisores */
+  --hero-gradient: linear-gradient(180deg, #244576, #1e3964);
+
+  /* Cuerpo claro de la tarjeta. La imagen superior lleva su propio fondo. */
+  --card: #fff;
+  --card-text: #171b23;
+  --card-muted: #526074;
+  --card-link: #245c9e;
+
+  /* Compatibilidad con las clases que todavía usa el mapa actual. */
   --sn-font-display: "bigShoulders", "bigShoulders Fallback";
-  --font-display: "bigShoulders", "bigShoulders Fallback";
-  --base: #fff;
+  --base: var(--card);
   --tinta: #000;
   --azul-senal: #1c4e89;
   --background: var(--base);
   --foreground: var(--tinta);
-  --surface: var(--base);
   --surface-inverse: var(--tinta);
   --on-inverse: var(--base);
   --primary: var(--azul-senal);
   --on-primary: var(--base);
-  --border: var(--tinta);
   --muted-foreground: var(--tinta);
   color-scheme: light;
 }
 
-.dark {
-  --background: var(--tinta);
-  --foreground: var(--base);
-  --surface: var(--tinta);
-  --surface-inverse: var(--base);
-  --on-inverse: var(--tinta);
-  --primary: var(--azul-senal);
-  --on-primary: var(--base);
-  --border: var(--base);
-  --muted-foreground: var(--base);
-}
-
 @theme inline {
+  --font-body: var(--font-plus-jakarta-sans), system-ui, sans-serif;
+  --font-display: var(--sn-font-display), system-ui, sans-serif;
+
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-link: var(--link);
+  --color-border: var(--border);
+  --color-card: var(--card);
+  --color-card-text: var(--card-text);
+  --color-card-muted: var(--card-muted);
+  --color-card-link: var(--card-link);
+  /* Para el hero usa bg-(image:--hero-gradient). */
+
   --font-sans: var(--sn-font-display), system-ui, sans-serif, "Apple Color Emoji",
     "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-display: var(--sn-font-display);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
-
   --color-base: var(--base);
   --color-tinta: var(--tinta);
   --color-azul-senal: var(--azul-senal);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
   --color-surface-inverse: var(--surface-inverse);
   --color-on-inverse: var(--on-inverse);
   --color-primary: var(--primary);
