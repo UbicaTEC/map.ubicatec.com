@@ -12,20 +12,32 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://map.ubicatec.com"),
   title: "UbicaTec — Mapa del Tec de Monterrey",
   description:
     "Navega el campus del Tec de Monterrey y mantente al día con noticias, eventos y avisos de la comunidad.",
   icons: [{ rel: "icon", url: "/favicon.ico", sizes: "256x256", type: "image/x-icon" }],
   openGraph: {
-    title: "UbicaTec",
+    title: "UbicaTec — Mapa del Tec de Monterrey",
     description: "Mapa interactivo y hub de noticias para el Tec de Monterrey.",
+    url: "/",
+    siteName: "UbicaTec",
     locale: "es_MX",
     type: "website",
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "UbicaTec — Mapa del Tec de Monterrey",
+      },
+    ],
   },
   twitter: {
-    card: "summary",
-    title: "UbicaTec",
+    card: "summary_large_image",
+    title: "UbicaTec — Mapa del Tec de Monterrey",
     description: "Mapa interactivo y hub de noticias para el Tec de Monterrey.",
+    images: ["/og.png"],
   },
   other: {
     "color-scheme": "light",
