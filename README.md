@@ -10,7 +10,8 @@ datos con Prisma.
 
 - **Next.js 15** (App Router) + **TypeScript**
 - **tRPC 11** + React Query: `src/server/api/routers/campus.ts`
-- **Prisma 6**: `prisma/schema.prisma`, con **SQLite** en local por ahora
+- **Prisma 6**: `prisma/schema.prisma`, con **PostgreSQL** (en local corre en Docker)
+- **Auth.js** con Google: `src/server/auth.ts`
 - **Tailwind CSS v4**: `src/styles/globals.css`
 
 ## Requisitos
@@ -18,9 +19,9 @@ datos con Prisma.
 - [Node.js](https://nodejs.org/) **20 o más nuevo** (`node -v`)
 - npm (viene con Node)
 - Git
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), abierto antes de correr el proyecto
 
-No necesitas instalar ninguna base de datos: en local se usa un archivo SQLite
-que Prisma crea solo.
+No necesitas instalar Postgres: `run.sh` lo levanta en Docker por ti.
 
 ## Levantarlo en local
 
@@ -35,18 +36,29 @@ npm install
 # 3. Crear tu .env a partir del ejemplo
 cp .env.example .env          # Windows (PowerShell): Copy-Item .env.example .env
 
-# 4. Crear la base local (prisma/db.sqlite) con el schema
-npm run db:push
-
-# 5. Correr el proyecto
-npm run dev                   # http://localhost:3000
+# 4. Levantar la base, aplicar el schema y correr el proyecto
+bash run.sh dev               # http://localhost:3000
 ```
+
+En Windows corre el paso 4 desde Git Bash o WSL.
+
+La primera vez el paso 4 se detiene en el seed (ver la nota de abajo). Córrelo
+otra vez y ya levanta.
+
+Para apagar la base usa `bash run.sh stop`. Con `bash run.sh reset` se borran
+todos tus datos locales.
 
 ### Variables de entorno
 
 | Variable | Para qué | Valor en local |
 | --- | --- | --- |
-| `DATABASE_URL` | Conexión de Prisma | `file:./db.sqlite` (ya viene en `.env.example`) |
+| `DATABASE_URL` | Conexión de Prisma | La pone `run.sh` solo |
+| `AUTH_SECRET` | Firma y cifra datos del login | Genera la tuya con `openssl rand -base64 32` |
+| `AUTH_GOOGLE_ID` | Login con Google | Pídela por mensaje privado |
+| `AUTH_GOOGLE_SECRET` | Login con Google | Pídela por mensaje privado |
+
+Las tres de `AUTH_` solo hacen falta para probar el login; sin ellas la página
+corre igual.
 
 Si agregas una variable nueva, ponla en `.env.example` **y** en `src/env.js`.
 Nunca subas tu `.env` (está en `.gitignore`).
@@ -65,6 +77,7 @@ Nunca subas tu `.env` (está en `.gitignore`).
 | --- | --- |
 | `npm ci` dice que `package.json` y `package-lock.json` no están sincronizados | Usa `npm install` |
 | `Invalid environment variables` al arrancar | Te falta el `.env`; repite el paso 3 |
+| `Cannot connect to the Docker daemon` | Abre Docker Desktop y vuelve a correr `bash run.sh dev` |
 | Error de Prisma `The table ... does not exist` | Corre `npm run db:push` |
 | Next avisa de *multiple lockfiles* | Tienes un `package-lock.json` en una carpeta padre (por ejemplo en tu usuario). Es solo un aviso, pero puedes borrar ese otro lockfile |
 
@@ -72,9 +85,11 @@ Nunca subas tu `.env` (está en `.gitignore`).
 
 | Script | Qué hace |
 | --- | --- |
-| `npm run dev` | Servidor de desarrollo (Turbopack) |
+| `bash run.sh dev` | Levanta la base en Docker y el servidor de desarrollo |
+| `npm run dev` | Solo el servidor de desarrollo (Turbopack) |
 | `npm run build` / `npm run start` | Build y servidor de producción |
 | `npm run check` | Lint + typecheck. Córrelo antes de abrir un PR |
+| `npm test` | Corre las pruebas |
 | `npm run db:push` | Aplica `prisma/schema.prisma` a la base local |
 | `npm run db:seed` | Carga los datos de prueba (ver la nota de arriba) |
 | `npm run db:studio` | Abre Prisma Studio para ver la base |
@@ -87,11 +102,12 @@ prisma/
   schema.prisma        modelos: Building, Entrance, Event, Post, FoodPlace, …
   seed.mjs             carga los datos a la base
 src/
-  app/                 rutas (App Router): /, /mapa, /api/trpc
+  app/                 rutas (App Router): /, /mapa, /api/trpc, /api/auth
   app/_components/     map-app.tsx, el shell del mapa
   components/          mapa SVG, paneles, modal de edificio, UI
   lib/                 utilidades del campus, rutas a pie (Dijkstra), navegación
   server/api/          routers de tRPC
+  server/auth.ts       configuración del login
 scripts/               herramientas de verificación y generación de datos
 ```
 
