@@ -15,8 +15,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [Google],
   callbacks: {
     session: ({ session, user }) => ({
-      ...session,
-      user: { ...session.user, id: user.id },
+      expires: session.expires,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        image: user.image,
+      },
     }),
   },
 });
