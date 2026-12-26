@@ -53,10 +53,10 @@ model Building {
 
 /// Curated editorial detail shown in the building modal (source table `I`).
 model BuildingProfile {
-  buildingId  String    @id
-  building    Building  @relation(fields: [buildingId], references: [id], onDelete: Cascade)
+  buildingId  String   @id
+  building    Building @relation(fields: [buildingId], references: [id], onDelete: Cascade)
   /// Source slug key, e.g. "cetec", "aulas-i", "bibliotec"
-  slug        String    @unique
+  slug        String   @unique
   subtitle    String?
   description String?
   hours       String?
@@ -79,34 +79,35 @@ model Entrance {
 }
 
 model Event {
-  id             String       @id @default(cuid())
-  slug           String       @unique
-  title          String
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  title           String
   /// Markdown. Sanitize when rendering, never trust it as HTML.
-  descriptionMd  String
-  startsAt       DateTime
-  endsAt         DateTime?
+  descriptionMd   String
+  coverUrl        String?
+  startsAt        DateTime
+  endsAt          DateTime?
   /// Free text for the room or extra detail ("Aula 3, piso 2").
-  place          String?
+  place           String?
   /// Link where people sign up, set by each group.
   registrationUrl String?
   /// Free text contact (email, phone or name) for the event.
-  contact        String?
+  contact         String?
   /// Link to the original Instagram post.
-  instagramUrl   String?
-  categoryId     String
-  category       EventCategory @relation(fields: [categoryId], references: [id])
-  featured       Boolean      @default(false)
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  buildingId     String?
-  building       Building?    @relation(fields: [buildingId], references: [id])
-  createdById    String
-  createdBy      User         @relation("EventCreatedBy", fields: [createdById], references: [id])
-  updatedById    String
-  updatedBy      User         @relation("EventUpdatedBy", fields: [updatedById], references: [id])
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  instagramUrl    String?
+  categoryId      String
+  category        EventCategory @relation(fields: [categoryId], references: [id])
+  featured        Boolean       @default(false)
+  organizationId  String
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  buildingId      String?
+  building        Building?     @relation(fields: [buildingId], references: [id])
+  createdById     String
+  createdBy       User          @relation("EventCreatedBy", fields: [createdById], references: [id])
+  updatedById     String
+  updatedBy       User          @relation("EventUpdatedBy", fields: [updatedById], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   @@index([startsAt])
   @@index([organizationId])
@@ -224,15 +225,15 @@ model Post {
 
 /// Food zone ("playlist") grouping in UbicaTec Food.
 model FoodZone {
-  id        String      @id
-  name      String
-  detail    String
+  id      String      @id
+  name    String
+  detail  String
   /// Tailwind-ish tone classes from the source
-  tone      String
-  rowTone   String
-  icon      String
-  order     Int         @default(0)
-  places    FoodPlace[]
+  tone    String
+  rowTone String
+  icon    String
+  order   Int         @default(0)
+  places  FoodPlace[]
 }
 
 model FoodPlace {
@@ -252,10 +253,10 @@ model FoodPlace {
 }
 
 model ChillPlace {
-  id            String  @id
+  id            String @id
   label         String
   description   String
-  features      String  @default("[]")
+  features      String @default("[]")
   buildingQuery String
 }
 
