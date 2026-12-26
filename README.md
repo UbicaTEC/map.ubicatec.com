@@ -42,8 +42,11 @@ bash run.sh dev               # http://localhost:3000
 
 En Windows corre el paso 4 desde Git Bash o WSL.
 
-La primera vez el paso 4 se detiene en el seed (ver la nota de abajo). Córrelo
-otra vez y ya levanta.
+El script se salta el seed si no están los datos, así que el mapa sale vacío (ver
+la nota de abajo).
+
+`bash run.sh release` hace el build y sirve la versión de producción en local. Sin
+argumentos, `bash run.sh` muestra todos los comandos.
 
 Para apagar la base usa `bash run.sh stop`. Con `bash run.sh reset` se borran
 todos tus datos locales.
@@ -86,6 +89,13 @@ Nunca subas tu `.env` (está en `.gitignore`).
 | Script | Qué hace |
 | --- | --- |
 | `bash run.sh dev` | Levanta la base en Docker y el servidor de desarrollo |
+| `bash run.sh release` | Levanta la base, hace el build y sirve producción en local |
+| `bash run.sh --quick-setup` | Instala paquetes, prepara `.env`, sincroniza la base |
+| `bash run.sh --init` | Levanta la base, aplica el schema y hace el seed si está vacía |
+| `bash run.sh -db` | Solo levanta la base (también `--database`) |
+| `bash run.sh --host` | Como `dev`, para abrirlo desde otros dispositivos de tu red |
+| `bash run.sh stop` | Apaga la base; los datos se conservan |
+| `bash run.sh reset` | Apaga la base y **borra** todos los datos |
 | `npm run dev` | Solo el servidor de desarrollo (Turbopack) |
 | `npm run build` / `npm run start` | Build y servidor de producción |
 | `npm run check` | Lint + typecheck. Córrelo antes de abrir un PR |
