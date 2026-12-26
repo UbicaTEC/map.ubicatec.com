@@ -99,6 +99,7 @@ if [ "$INIT" -eq 1 ]; then
     echo "Schema sync failed. If your local data is from an older schema, './run.sh reset' DELETES it; then run './run.sh --init'." >&2
     exit 1
   fi
+  npm run db:seed:categories
   count=$(docker exec "$NAME" psql -U postgres -d ubicatec -Atc 'select count(*) from "Building"')
   if [ "$count" = 0 ]; then
     if [ -d docs/research/ubicatec ]; then
