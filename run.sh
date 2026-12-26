@@ -34,9 +34,9 @@ set_env() {
     index($0, prefix) == 1 { if (!found) print line; found = 1; next }
     { print }
     END { if (!found) print line }
-  ' .env >.env.local.tmp # .env*.local* is private; cat keeps .env's permissions
-  cat .env.local.tmp >.env
-  rm -f .env.local.tmp
+  ' .env >.env.tmp.local # .env*.local is gitignored; cat keeps .env's permissions
+  cat .env.tmp.local >.env
+  rm -f .env.tmp.local
 }
 
 if [ $# -eq 0 ]; then
