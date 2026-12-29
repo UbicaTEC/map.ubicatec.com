@@ -1,11 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import type { PrismaClient } from "../../generated/prisma/client.js";
-import { slugify } from "../lib/slug";
-import type { CreateEventInput } from "../lib/validators/event";
+import { EVENT_LIMITS } from "~/lib/event-limits";
+import { slugify } from "~/lib/slug";
+import type { CreateEventInput } from "~/lib/validators/event";
 
 type Db = Pick<PrismaClient, "membership" | "event">;
-
-const MAX_TRIES = 5;
 
 const randomSuffix = () => Math.random().toString(36).slice(2, 6);
 
@@ -34,7 +33,7 @@ export async function createEvent({
   }
 
   const base = slugify(input.title);
-  for (let i = 0; i < MAX_TRIES; i++) {
+  for (let i = 0; i < EVENT_LIMITS.slugTries; i++) {
     const slug = i === 0 ? base : `${base}-${randomSuffix()}`;
     try {
       return await db.event.create({
