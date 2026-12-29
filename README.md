@@ -66,6 +66,12 @@ corre igual.
 Si agregas una variable nueva, ponla en `.env.example` **y** en `src/env.js`.
 Nunca subas tu `.env` (está en `.gitignore`).
 
+### Cambios de base en producción
+
+Vercel publica el código, pero no toca la base. Si un PR cambia el schema, antes
+del merge hay que correr `npm run db:push` contra producción. Si cambia
+`prisma/categories.json`, también `npm run db:seed:categories`.
+
 ### Datos de prueba (seed)
 
 > ⚠️ Hoy `npm run db:seed` **falla** en un clon nuevo: `prisma/seed.mjs` lee

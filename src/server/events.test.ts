@@ -16,12 +16,14 @@ function fakeDb({ member = true, taken = 0 } = {}) {
   const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
     if (left > 0) {
       left--;
-        throw Object.assign(new Error("slug duplicado"), { code: "P2002" });
+      throw Object.assign(new Error("slug duplicado"), { code: "P2002" });
     }
     return { id: "e1", ...data };
   });
   const db = {
-    membership: { findUnique: vi.fn(async () => (member ? { role: "OWNER" } : null)) },
+    membership: {
+      findUnique: vi.fn(async () => (member ? { role: "OWNER" } : null)),
+    },
     event: { create },
   } as unknown as Db;
   return { db, create };
@@ -41,7 +43,9 @@ describe("createEvent", () => {
 
   it("rechaza si no es miembro de la organización", async () => {
     const { db, create } = fakeDb({ member: false });
-    await expect(createEvent({ db, userId: "u1", input })).rejects.toMatchObject({
+    await expect(
+      createEvent({ db, userId: "u1", input }),
+    ).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
     expect(create).not.toHaveBeenCalled();
@@ -56,7 +60,9 @@ describe("createEvent", () => {
 
   it("falla con CONFLICT si nunca encuentra slug libre", async () => {
     const { db } = fakeDb({ taken: 99 });
-    await expect(createEvent({ db, userId: "u1", input })).rejects.toMatchObject({
+    await expect(
+      createEvent({ db, userId: "u1", input }),
+    ).rejects.toMatchObject({
       code: "CONFLICT",
     });
   });

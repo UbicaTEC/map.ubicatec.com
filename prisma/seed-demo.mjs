@@ -1,7 +1,9 @@
 import { PrismaClient } from "../generated/prisma/client.js";
 
-if (process.env.NODE_ENV === "production") {
-  console.error("El seed de prueba no se corre en producción");
+const { hostname } = new URL(process.env.DATABASE_URL ?? "postgresql://falta");
+
+if (!["localhost", "127.0.0.1"].includes(hostname)) {
+  console.error("El seed de prueba solo corre en una base local");
   process.exit(1);
 }
 
