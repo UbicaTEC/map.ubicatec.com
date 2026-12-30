@@ -42,8 +42,8 @@ bash run.sh dev               # http://localhost:3000
 
 En Windows corre el paso 4 desde Git Bash o WSL.
 
-El script se salta el seed si no están los datos, así que el mapa sale vacío (ver
-la nota de abajo).
+El script aplica el schema y carga automáticamente los 48 edificios con nombre
+desde `data/buildings.json` mediante `npm run db:seed:buildings`.
 
 `bash run.sh release` hace el build y sirve la versión de producción en local. Sin
 argumentos, `bash run.sh` muestra todos los comandos.
@@ -68,11 +68,10 @@ Nunca subas tu `.env` (está en `.gitignore`).
 
 ### Datos de prueba (seed)
 
-> ⚠️ Hoy `npm run db:seed` **falla** en un clon nuevo: `prisma/seed.mjs` lee
-> `docs/research/ubicatec/*.json`, y esa carpeta no está en el repo. Sin seed la
-> página carga, pero el mapa sale vacío. Falta apuntar el seed a
-> `data/buildings.json` y `data/entrances.json`, los archivos que genera el
-> script de OSM del issue #12 (`npm run osm:fetch`).
+`npm run db:seed:buildings` ejecuta `prisma/seed-buildings.mjs` y carga en la
+base local los 48 edificios con nombre de `data/buildings.json` (generado con
+`npm run osm:fetch`). Usa `upsert` por `id`, así que puedes correrlo varias
+veces sin duplicar ni borrar datos; `run.sh` lo ejecuta automáticamente.
 
 ## Problemas comunes
 
@@ -91,7 +90,7 @@ Nunca subas tu `.env` (está en `.gitignore`).
 | `bash run.sh dev` | Levanta la base en Docker y el servidor de desarrollo |
 | `bash run.sh release` | Levanta la base, hace el build y sirve producción en local |
 | `bash run.sh --quick-setup` | Instala paquetes, prepara `.env`, sincroniza la base |
-| `bash run.sh --init` | Levanta la base, aplica el schema y hace el seed si está vacía |
+| `bash run.sh --init` | Levanta la base, aplica el schema y carga los edificios |
 | `bash run.sh -db` | Solo levanta la base (también `--database`) |
 | `bash run.sh --host` | Como `dev`, para abrirlo desde otros dispositivos de tu red |
 | `bash run.sh stop` | Apaga la base; los datos se conservan |
@@ -101,7 +100,7 @@ Nunca subas tu `.env` (está en `.gitignore`).
 | `npm run check` | Lint + typecheck. Córrelo antes de abrir un PR |
 | `npm test` | Corre las pruebas |
 | `npm run db:push` | Aplica `prisma/schema.prisma` a la base local |
-| `npm run db:seed` | Carga los datos de prueba (ver la nota de arriba) |
+| `npm run db:seed:buildings` | Carga los 48 edificios con nombre desde `data/buildings.json` |
 | `npm run db:studio` | Abre Prisma Studio para ver la base |
 | `npm run format:write` | Formatea el código con Prettier |
 
@@ -110,7 +109,7 @@ Nunca subas tu `.env` (está en `.gitignore`).
 ```
 prisma/
   schema.prisma        modelos: Building, Entrance, Event, Post, FoodPlace, …
-  seed.mjs             carga los datos a la base
+  seed-buildings.mjs   carga los edificios desde data/buildings.json
 src/
   app/                 rutas (App Router): /, /mapa, /api/trpc, /api/auth
   app/_components/     map-app.tsx, el shell del mapa
