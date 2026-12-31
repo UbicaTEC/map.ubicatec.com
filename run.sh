@@ -99,6 +99,7 @@ if [ "$INIT" -eq 1 ]; then
     echo "Schema sync failed. If your local data is from an older schema, './run.sh reset' DELETES it; then run './run.sh --init'." >&2
     exit 1
   fi
+  npm run db:seed:categories
   npm run db:seed:buildings
 fi
 
