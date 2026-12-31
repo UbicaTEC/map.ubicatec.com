@@ -14,12 +14,12 @@ usage() {
 Usage: ./run.sh <command>
 
 Environments:
-  dev              start DB, sync schema, seed if empty, run the dev server
+  dev              start DB, sync schema, seed buildings, run the dev server
   release          same DB steps, then build and serve the production app locally
 
 Standalone commands:
   -db, --database  only start the DB
-  --init           start DB, sync schema, seed if empty
+  --init           start DB, sync schema, seed buildings
   --quick-setup    install packages, prepare .env, then --init
   --host           like dev, to open from other devices on your network
   stop             stop the DB (data is kept)
@@ -100,14 +100,7 @@ if [ "$INIT" -eq 1 ]; then
     exit 1
   fi
   npm run db:seed:categories
-  count=$(docker exec "$NAME" psql -U postgres -d ubicatec -Atc 'select count(*) from "Building"')
-  if [ "$count" = 0 ]; then
-    if [ -d docs/research/ubicatec ]; then
-      npm run db:seed
-    else
-      echo "Seed skipped: docs/research/ubicatec is not in the repo. The map will be empty." >&2
-    fi
-  fi
+  npm run db:seed:buildings
 fi
 
 echo "Postgres ready at $URL"
