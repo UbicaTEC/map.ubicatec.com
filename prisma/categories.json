@@ -1,0 +1,11 @@
+[
+  { "id": "academico", "label": "Académico" },
+  { "id": "tecnologia", "label": "Tecnología" },
+  { "id": "deportes", "label": "Deportes" },
+  { "id": "arte-cultura", "label": "Arte y cultura" },
+  { "id": "social", "label": "Social" },
+  { "id": "servicio-social", "label": "Servicio social" },
+  { "id": "comida", "label": "Comida" },
+  { "id": "distrito-innovacion", "label": "Distrito de innovación" },
+  { "id": "otro", "label": "Otro" }
+]
