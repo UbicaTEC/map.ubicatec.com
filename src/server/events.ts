@@ -1,5 +1,8 @@
 import { TRPCError } from "@trpc/server";
-import type { PrismaClient } from "../../generated/prisma/client.js";
+import type {
+  EventLinkKind,
+  PrismaClient,
+} from "../../generated/prisma/client.js";
 import { EVENT_LIMITS } from "~/lib/event-limits";
 import { slugify } from "~/lib/slug";
 import type { CreateEventInput } from "~/lib/validators/event";
@@ -32,12 +35,24 @@ export async function createEvent({
     });
   }
 
-  const base = slugify(input.title);
+  const { registrationUrl, instagramUrl, ...event } = input;
+  const links: { kind: EventLinkKind; url: string }[] = [];
+  if (registrationUrl)
+    links.push({ kind: "REGISTRATION", url: registrationUrl });
+  if (instagramUrl) links.push({ kind: "INSTAGRAM", url: instagramUrl });
+
+  const base = slugify(event.title);
   for (let i = 0; i < EVENT_LIMITS.slugTries; i++) {
     const slug = i === 0 ? base : `${base}-${randomSuffix()}`;
     try {
       return await db.event.create({
-        data: { ...input, slug, createdById: userId, updatedById: userId },
+        data: {
+          ...event,
+          slug,
+          createdById: userId,
+          updatedById: userId,
+          links: { create: links },
+        },
       });
     } catch (e) {
       if (!isSlugTaken(e)) throw e;

@@ -26,6 +26,7 @@ export const createEventInput = z
       .trim()
       .min(EVENT_LIMITS.descriptionMin)
       .max(EVENT_LIMITS.descriptionMax),
+    coverUrl: httpUrl.optional(),
     startsAt: z.date(),
     endsAt: z.date().optional(),
     categoryId: z.enum(CATEGORY_IDS),
