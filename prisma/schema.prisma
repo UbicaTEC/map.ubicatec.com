@@ -28,11 +28,16 @@ model Building {
   /// JSON array of alias strings (used for slug/alias resolution)
   aliases     String  @default("[]")
   description String?
+  /// Latitude / longitude center from OpenStreetMap (WGS84)
+  lat         Float?
+  lon         Float?
+  /// GeoJSON geometry from OpenStreetMap
+  geometry    Json?
   /// Anchor position inside the campus projection
-  posX        Float
-  posZ        Float
+  posX        Float   @default(0)
+  posZ        Float   @default(0)
   /// JSON array of {x,z} points relative to posX/posZ
-  footprint   String
+  footprint   String  @default("[]")
   /// JSON array of arrays of {x,z} (holes in the footprint)
   holes       String?
   /// JSON array of {footprint: [{x,z}]} extra parts
