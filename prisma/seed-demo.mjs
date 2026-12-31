@@ -47,7 +47,7 @@ const events = [
     endsAt: at(1, 20),
     place: "Biblioteca, piso 2",
     featured: true,
-    registrationUrl: "https://example.com/ajedrez",
+    links: [{ kind: "REGISTRATION", url: "https://example.com/ajedrez" }],
     descriptionMd:
       "Ven a jugar con nosotros.\n\n- Todos los niveles\n- Premios para los tres primeros lugares",
   },
@@ -69,9 +69,11 @@ const events = [
     endsAt: at(4, 19, 30),
     place: "Auditorio",
     featured: true,
-    registrationUrl: "https://example.com/charla-ia",
     contact: "ia@example.com",
-    instagramUrl: "https://www.instagram.com/example",
+    links: [
+      { kind: "REGISTRATION", url: "https://example.com/charla-ia" },
+      { kind: "INSTAGRAM", url: "https://www.instagram.com/example" },
+    ],
     descriptionMd: "Una charla sobre cómo se usa la **IA** en la industria.",
   },
   {
@@ -133,7 +135,7 @@ async function main() {
     create: { userId: user.id, organizationId: organization.id, role: "OWNER" },
   });
 
-  for (const event of events) {
+  for (const { links = [], ...event } of events) {
     const data = {
       ...event,
       organizationId: organization.id,
@@ -142,8 +144,8 @@ async function main() {
     };
     await db.event.upsert({
       where: { slug: event.slug },
-      update: data,
-      create: data,
+      update: { ...data, links: { deleteMany: {}, create: links } },
+      create: { ...data, links: { create: links } },
     });
   }
 

@@ -41,6 +41,28 @@ describe("createEvent", () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it("guarda registro e Instagram como links", async () => {
+    const { db, create } = fakeDb();
+    await createEvent({
+      db,
+      userId: "u1",
+      input: {
+        ...input,
+        registrationUrl: "https://forms.gle/abc123",
+        instagramUrl: "https://www.instagram.com/p/abc",
+      },
+    });
+    const data = create.mock.calls[0]![0].data;
+    expect(data.links).toEqual({
+      create: [
+        { kind: "REGISTRATION", url: "https://forms.gle/abc123" },
+        { kind: "INSTAGRAM", url: "https://www.instagram.com/p/abc" },
+      ],
+    });
+    expect(data).not.toHaveProperty("registrationUrl");
+    expect(data).not.toHaveProperty("instagramUrl");
+  });
+
   it("rechaza si no es miembro de la organización", async () => {
     const { db, create } = fakeDb({ member: false });
     await expect(
